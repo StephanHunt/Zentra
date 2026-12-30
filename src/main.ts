@@ -22,7 +22,11 @@ import { ExtensionService } from './main/services/ExtensionService';
 import { HistoryService } from './main/services/HistoryService';
 import { SettingsService } from './main/services/SettingsService';
 import { ShortcutService } from './main/services/ShortcutService';
-import { getSearchBaseUrl } from './shared/urlUtils';
+import {
+  extractExternalUrlFromArgv,
+  getSearchBaseUrl,
+  isAllowedNavigationUrl,
+} from './shared/urlUtils';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -30,6 +34,17 @@ if (started) {
 }
 
 app.setName('Zentra');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.stephanhunt.zentra');
+}
+
+const isSmokeTestMode = process.env.ZENTRA_SMOKE_TEST === '1';
+const gotSingleInstanceLock = isSmokeTestMode
+  ? true
+  : app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
 
 let databaseManager: DatabaseManager | null = null;
 let adBlockService: AdBlockService | null = null;
@@ -182,6 +197,13 @@ function createBrowserWindow(options: {
       },
     },
   });
+
+  if (options.initialUrl && isAllowedNavigationUrl(options.initialUrl)) {
+    const initialTabId = browserManager.getTabsSnapshot().activeTabId;
+    if (initialTabId) {
+      browserManager.navigateTab(initialTabId, options.initialUrl);
+    }
+  }
 
   const unregisterWindow = windowRegistry.register({
     windowId,
@@ -341,6 +363,13 @@ async function runSmokeTest(
         tabsBeforePopup + 1,
       4000,
     );
+    if (popupOpenedAsTab) {
+      await waitUntil(() => {
+        const snap = normalBrowserManager.getTabsSnapshot();
+        const popupTab = snap.tabs.find((t) => t.id === snap.activeTabId);
+        return Boolean(popupTab && !popupTab.isLoading);
+      }, 4000);
+    }
 
     // 5. Database backup (VACUUM INTO)
     const backupPath = path.join(tempDirPath, 'backup.db');
@@ -387,13 +416,14 @@ async function runSmokeTest(
       privateBundle.browsingSession.isPersistent();
     const privateTabId =
       privateBundle.browserManager.getTabsSnapshot().activeTabId;
-    await waitUntil(() => {
+    const privateTab = await waitUntil(() => {
       const t = privateBundle.browserManager
         .getTabsSnapshot()
         .tabs.find((x) => x.id === privateTabId);
-      return Boolean(t && !t.isLoading);
+      return Boolean(t && t.url.startsWith(baseUrl) && !t.isLoading);
     });
-    const historyAfterPrivateNav = historyService.list().length;
+    const historyEntriesAfterPrivate = historyService.list();
+    const historyAfterPrivateNav = historyEntriesAfterPrivate.length;
     privateBundle.window.close();
 
     console.log(
@@ -420,7 +450,15 @@ async function runSmokeTest(
         blocksDoubleClick,
         normalSessionPersistent: normalSession.isPersistent(),
         privateSessionPersistent,
+        privateNavigated: privateTab,
         historyAfterPrivateNav,
+        ...(historyAfterPrivateNav > 0
+          ? {
+              historyUrlsAfterPrivate: historyEntriesAfterPrivate.map(
+                (h) => h.url,
+              ),
+            }
+          : {}),
         aiUnconfiguredRejected: !aiUnconfiguredAsk.ok,
         aiSaveOk: aiSave.ok,
         aiHasApiKeyAfterSave: aiPublic.hasApiKey,
@@ -437,9 +475,12 @@ async function runSmokeTest(
 }
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) {
+    return;
+  }
   configureDefaultPermissions();
 
-  const isSmokeTest = process.env.ZENTRA_SMOKE_TEST === '1';
+  const isSmokeTest = isSmokeTestMode;
   let dbPath: string;
   let userFiltersDir: string;
   let defaultDownloadDir: string;
@@ -547,7 +588,35 @@ app.whenReady().then(async () => {
     },
   );
 
-  createBrowserWindow({ isPrivate: false, runSmoke: isSmokeTest });
+  if (!isSmokeTest) {
+    app.on('second-instance', (_event, commandLine) => {
+      const externalUrl = extractExternalUrlFromArgv(commandLine);
+      const primary = windowRegistry.getPrimaryNormalWindow();
+      if (primary) {
+        if (primary.window.isMinimized()) {
+          primary.window.restore();
+        }
+        primary.window.focus();
+        if (externalUrl) {
+          primary.browserManager.createTab(externalUrl);
+        }
+      } else if (databaseManager) {
+        createBrowserWindow({
+          isPrivate: false,
+          initialUrl: externalUrl ?? undefined,
+        });
+      }
+    });
+  }
+
+  const startupUrl = isSmokeTest
+    ? undefined
+    : (extractExternalUrlFromArgv(process.argv) ?? undefined);
+  createBrowserWindow({
+    isPrivate: false,
+    initialUrl: startupUrl,
+    runSmoke: isSmokeTest,
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0 && databaseManager) {

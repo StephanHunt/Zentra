@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   DEEP_ARCHIVE_URL,
   DEFAULT_SEARCH_URL,
+  extractExternalUrlFromArgv,
   getDisplayHost,
   getInternalPageKind,
   HOME_URL,
@@ -131,5 +132,49 @@ describe('getDisplayHost', () => {
       'www.example.com',
     );
     assert.equal(getDisplayHost('invalid'), 'invalid');
+  });
+});
+
+describe('extractExternalUrlFromArgv', () => {
+  it('extracts http and https URLs including after --', () => {
+    assert.equal(
+      extractExternalUrlFromArgv([
+        'C:\\Program Files\\Zentra\\Zentra.exe',
+        'https://example.com/hello',
+      ]),
+      'https://example.com/hello',
+    );
+    assert.equal(
+      extractExternalUrlFromArgv([
+        'Zentra.exe',
+        '--no-sandbox',
+        '--',
+        'http://localhost:3000/page?a=1',
+      ]),
+      'http://localhost:3000/page?a=1',
+    );
+  });
+
+  it('skips flags and rejects unsafe or non-URL arguments', () => {
+    assert.equal(
+      extractExternalUrlFromArgv(['Zentra.exe', '--flag', '--other=1']),
+      null,
+    );
+    assert.equal(
+      extractExternalUrlFromArgv(['Zentra.exe', '--', 'javascript:alert(1)']),
+      null,
+    );
+    assert.equal(
+      extractExternalUrlFromArgv([
+        'Zentra.exe',
+        'file:///C:/Windows/System32/cmd.exe',
+      ]),
+      null,
+    );
+    assert.equal(
+      extractExternalUrlFromArgv(['Zentra.exe', 'data:text/html,hi']),
+      null,
+    );
+    assert.equal(extractExternalUrlFromArgv(['Zentra.exe', 'not-a-url']), null);
   });
 });

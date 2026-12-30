@@ -118,6 +118,15 @@ export class WindowRegistry {
     return entry;
   }
 
+  getPrimaryNormalWindow(): RegisteredWindow | null {
+    for (const entry of this.windows.values()) {
+      if (!entry.isPrivate && !entry.window.isDestroyed()) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
   recordBlockedRequest(webContentsId: number): void {
     for (const entry of this.windows.values()) {
       if (entry.browserManager.recordBlockedRequest(webContentsId)) {

@@ -240,3 +240,39 @@ export function normalizeUserInput(
     url: `${searchBaseUrl}${encodeURIComponent(trimmed)}`,
   };
 }
+
+export function extractExternalUrlFromArgv(
+  argv: readonly string[],
+): string | null {
+  let afterDoubleDash = false;
+  for (let i = 1; i < argv.length; i += 1) {
+    const raw = argv[i];
+    if (typeof raw !== 'string') {
+      continue;
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      continue;
+    }
+    if (!afterDoubleDash) {
+      if (trimmed === '--') {
+        afterDoubleDash = true;
+        continue;
+      }
+      if (trimmed.startsWith('-')) {
+        continue;
+      }
+    }
+    if (isAllowedNavigationUrl(trimmed)) {
+      try {
+        return new URL(trimmed).href;
+      } catch {
+        return null;
+      }
+    }
+    if (afterDoubleDash) {
+      return null;
+    }
+  }
+  return null;
+}

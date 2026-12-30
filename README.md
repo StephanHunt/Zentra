@@ -75,11 +75,11 @@
 
 Download the latest release from [GitHub Releases (`v1.0`)](https://github.com/StephanHunt/Zentra/releases/tag/v1.0):
 
-| File                                                                                                                    | Size      | SHA-256                                                            | Role                               |
-| :---------------------------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------- | :--------------------------------- |
-| [`Zentra-1.0.0-Setup.exe`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-1.0.0-Setup.exe)         | 148.55 MB | `d5d1d079258218095ca062af10f4fda6d6ef1cd151f606b0f7af8fc117ae4dc7` | Windows x64 installer (Squirrel)   |
-| [`Zentra-win32-x64-1.0.0.zip`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-win32-x64-1.0.0.zip) | 151.46 MB | `7b573f9945b2ead7ff5616a381bf4c074d7d080342c7603c411aafb9050bc676` | Portable Windows x64 archive       |
-| [`SHA256SUMS.txt`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/SHA256SUMS.txt)                         | 182 B     | `b0e18f295629181a81bdbc76f8690eb1ff5a9905ec8f94b6e60ad66c64e496ed` | Official SHA-256 checksum manifest |
+| File                                                                                                                    | Size      | SHA-256                                                            | Role                                  |
+| :---------------------------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------- | :------------------------------------ |
+| [`Zentra-1.0.0-Setup.exe`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-1.0.0-Setup.exe)         | 136.13 MB | `cdc11a0dab17cecd7d9b4cba2ac11314e264a6aab51a8fbc47e86f4416735ec4` | Windows x64 Setup Wizard (Inno Setup) |
+| [`Zentra-win32-x64-1.0.0.zip`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-win32-x64-1.0.0.zip) | 151.46 MB | `121613d1d5b2a2994a83fae7b8c4d545aea766ec52c6b5992260fa4a30a01811` | Portable Windows x64 archive          |
+| [`SHA256SUMS.txt`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/SHA256SUMS.txt)                         | 182 B     | `96d9ef93a18a07d10388c0c70032a119ca023b4d9d060ce9fae386c6258a6ebe` | Official SHA-256 checksum manifest    |
 
 <p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
@@ -90,6 +90,11 @@ Clean separation between the Electron Main Process, minimal `contextBridge` prel
 ```text
 Zentra/
 ├── forge.config.mts               # Electron Forge packaging, makers & fuses
+├── installer/
+│   ├── zentra.iss                 # Inno Setup 6 Windows Setup Wizard script
+│   └── assets/                    # Dark Orbital wizard sidebar & header BMPs
+├── scripts/
+│   └── build-installer.ps1        # Builds out/make/inno/Zentra-<ver>-Setup.exe
 ├── resources/
 │   ├── filters/
 │   │   └── default-filters.txt    # Offline baseline ad/tracker filter list (CC0-1.0)
@@ -185,6 +190,9 @@ npm run package
 
 # Build installers/archives for the current OS
 npm run make
+
+# Build Windows Setup Wizard (requires Inno Setup 6)
+npm run make:installer
 ```
 
 ### Automated Smoke Test
@@ -202,9 +210,12 @@ $env:ZENTRA_SMOKE_TEST="1"
 
 ### Windows
 
-Download the `v1.0` installer or portable archive from [GitHub Releases](https://github.com/StephanHunt/Zentra/releases/tag/v1.0), or build locally with `npm run make`:
+Download the `v1.0` Setup Wizard or portable archive from [GitHub Releases](https://github.com/StephanHunt/Zentra/releases/tag/v1.0):
 
-- **Installer:** `Zentra-1.0.0-Setup.exe` (local build: `out/make/squirrel.windows/x64/Zentra-1.0.0 Setup.exe`)
+- **Setup Wizard (recommended):** `Zentra-1.0.0-Setup.exe` (local build: `out/make/inno/Zentra-1.0.0-Setup.exe`)
+  - Choose **All Users** (`C:\Program Files\Zentra`) or **Current User** (`%LOCALAPPDATA%\Programs\Zentra`).
+  - Registers Zentra in **Control Panel → Programs and Features** and **Settings → Apps → Installed apps** with native uninstaller (prompts whether to remove `%APPDATA%\Zentra` profile data on uninstall).
+  - Registers `Zentra` in **App Paths** (`Win+R`) and optionally registers Zentra in **Windows Default Apps** for `http`/`https` links.
 - **Portable archive:** `Zentra-win32-x64-1.0.0.zip` (local build: `out/make/zip/win32/x64/Zentra-win32-x64-1.0.0.zip`)
 
 Verify your download:
@@ -224,7 +235,7 @@ Run `npm run make` on a Linux host to generate:
 
 ### Platform QA Status
 
-- [x] **Windows 10 x64** — Unit tests, typecheck, lint, `npm run package`, `npm run make`, and packaged smoke test verified.
+- [x] **Windows 10 x64** — Unit tests, typecheck, lint, `npm run package`, `npm run make`, `npm run make:installer` (Inno Setup 6), and packaged smoke test verified.
 - [ ] **Linux** — `MakerDeb`, `MakerRpm`, and `MakerZIP` configured with `resources/icons/zentra.png`; build and runtime testing still need to be executed on a Linux host.
 
 <p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
