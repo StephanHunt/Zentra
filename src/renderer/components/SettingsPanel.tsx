@@ -428,7 +428,7 @@ export function SettingsPanel({
         {appInfo ? (
           <div className="info-grid">
             <span className="info-label">Version</span>
-            <span className="info-value">{appInfo.version}</span>
+            <span className="info-value">v{appInfo.version}</span>
             <span className="info-label">Electron</span>
             <span className="info-value">{appInfo.electron}</span>
             <span className="info-label">Chromium</span>

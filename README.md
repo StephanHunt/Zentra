@@ -1,34 +1,117 @@
-# Zentra — Personal Local-First Desktop Browser
+<div align="center">
 
-Zentra is a private, local-first desktop web browser built with **Electron**, **Chromium (`WebContentsView`)**, **React**, **TypeScript**, and **SQLite (`node:sqlite`)** for personal use on **Windows** and **Linux**.
+<img src=".github/assets/zentra-banner.jpg" alt="Zentra" width="100%" />
 
-- No cloud sync, user accounts, or central backend server.
-- All browsing data stays local in the OS user data directory by default.
-- External AI API calls are strictly opt-in and require explicit confirmation before sending page or selected text.
+<br /><br />
 
----
+![Platform](https://img.shields.io/badge/Platform-Windows%20%C2%B7%20Linux-1A8CFF?style=flat-square&labelColor=16181D)
+![Engine](https://img.shields.io/badge/Engine-Electron%2045%20%C2%B7%20Chromium-2A2D34?style=flat-square&labelColor=16181D)
+![UI](https://img.shields.io/badge/UI-React%2019%20%C2%B7%20TypeScript-1A8CFF?style=flat-square&labelColor=16181D)
+![Version](https://img.shields.io/badge/Version-v1.0-2A2D34?style=flat-square&labelColor=16181D)
+![License](https://img.shields.io/badge/License-MIT-1A8CFF?style=flat-square&labelColor=16181D)
 
-## Features
+<p>
+  <strong>A private, local-first desktop web browser built for speed, calm focus, and full local control.</strong><br />
+  <sub>Zero cloud sync, zero user accounts, built-in tracker blocking, isolated private windows, and optional confirm-before-send AI.</sub>
+</p>
 
-1. **Multi-Tab Browsing & Navigation** — `WebContentsView`-based tabs, address bar with URL normalization and DuckDuckGo / Google / Brave Search / Startpage support, Back/Forward/Reload/Stop/Home, favicons, loading progress bar, safe popup handling, and clean `webContents` teardown.
-2. **Bookmarks & History (SQLite)** — Full local CRUD, folders, search (SQL `LIKE` escaped), time-range history clearing (`hour`, `day`, `week`, `month`, `all`), and live bookmark star toggle in the address bar.
-3. **Ad & Tracker Blocking (Privacy Shield)** — Offline baseline filter list (`resources/filters/default-filters.txt`, 153 domain rules), optional user-triggered update from Peter Lowe's Ad & Tracking Server List (`pgl.yoyo.org`), global on/off toggle, per-site allowlist, and real blocked-request counters.
-   - _Limitation:_ Request-level filtering does not provide full parity with extensions like uBlock Origin (e.g., cosmetic element hiding).
-4. **Private Browsing (`Tor Travel`)** — Isolated in-memory Electron Session (`private-<windowId>`) separate from normal cookies, cache, storage, history, and downloads. Closing a Private Window clears its session data.
-   - _Privacy note:_ Private Browsing keeps data out of Zentra's normal profile, but does **not** hide traffic from websites, your ISP, local networks, or DNS providers, and does not guarantee anonymity.
-5. **Download Manager** — Tracks downloads from both normal and private sessions, filename sanitization, duplicate collision handling (`file (1).ext`), Pause/Resume/Cancel, configurable save directory, optional Save As prompt, `Show in folder` (never auto-opens downloaded files), and strict isolation of private download history.
-6. **Themes & Customization** — Dark Orbital (default) & Light themes, 6 accent color presets, UI density (`Compact` / `Default` / `Spacious`), default search engine selector, customizable `Astro Research` Home Speed Dial card, and SQLite database backup (`VACUUM INTO`).
-7. **Orbital Lab (`zentra://orbital-lab`)** — Built-in Web Modules library (Orbital Dark Mode, Focus Reader Mode, Motion Calm, Custom User CSS, and Privacy Shield link) plus a local unpacked Chromium extension loader (`manifest.json` v2/v3, normal session only).
-8. **Deep Archive (`zentra://deep-archive`)** — Visual favorites grid synced directly with SQLite Bookmarks (no empty placeholder slots) with search, folder filter, inline edit/delete, and a dedicated **+ Add Favorite** tile.
-9. **Browser UX** — Find in page (`Ctrl+F`), page zoom (`Ctrl+=` / `Ctrl+-` / `Ctrl+0` with reset pill), and native right-click context menu (open link in new tab / Private Window, Copy, Ask Zentra AI about selection with manual confirmation).
-10. **Optional AI Assistant** — Supports **OpenAI-Compatible** and **Google Gemini** APIs via Main Process only. API keys are encrypted with Electron's async `safeStorage` (`isAsyncEncryptionAvailable` / `encryptStringAsync` / `decryptStringAsync`) when OS encryption is available, or held in session memory only when unavailable. Always shows an explicit **Confirm Data To Send** preview before transmitting page or selection text.
+<p>
+  <a href="#core-capabilities">Capabilities</a> &nbsp;•&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;•&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;•&nbsp;
+  <a href="#security--privacy">Security &amp; Privacy</a> &nbsp;•&nbsp;
+  <a href="#build-from-source">Build</a> &nbsp;•&nbsp;
+  <a href="#installation">Install</a> &nbsp;•&nbsp;
+  <a href="#license">License</a>
+</p>
 
----
+<br />
+
+<img src=".github/assets/ui-preview.jpg" alt="Zentra v1.0 — Desktop Browser UI Preview" width="100%" />
+
+</div>
+
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
+
+## Core Capabilities
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Multi-Tab <code>WebContentsView</code> Engine</strong><br />
+      <sub>Isolated Chromium tabs with smart URL normalization (DuckDuckGo, Google, Brave Search, Startpage), Back/Forward/Reload/Home, favicons, Find in Page (<code>Ctrl+F</code>), Page Zoom, safe popup handling, and native right-click context menus.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Privacy Shield (Ad &amp; Tracker Blocker)</strong><br />
+      <sub>Offline baseline filter list (153 domain rules), optional user-triggered updates from Peter Lowe's List (<code>pgl.yoyo.org</code>), global toggle, per-site allowlist, and live blocked-request counters.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Tor Travel (Private Windows)</strong><br />
+      <sub>Isolated in-memory Electron sessions (<code>private-&lt;windowId&gt;</code>) separated from normal cookies, cache, storage, history, and downloads. Closing a Private Window wipes its session data automatically.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Orbital Lab &amp; Deep Archive</strong><br />
+      <sub>Built-in web modules (<code>Orbital Dark Mode</code>, <code>Focus Reader Mode</code>, <code>Motion Calm</code>, Custom User CSS) and unpacked Chromium extension loader in <code>zentra://orbital-lab</code>, plus a SQLite-backed visual Favorites grid in <code>zentra://deep-archive</code>.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Local-First SQLite Storage</strong><br />
+      <sub>Bookmarks, history, downloads, allowlists, and settings stay local via built-in <code>node:sqlite</code> (schema v3), with <code>VACUUM INTO</code> database backups, themes, UI density presets, and Desktop/Start Menu shortcut management.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Optional Confirm-Before-Send AI</strong><br />
+      <sub>Opt-in OpenAI-Compatible &amp; Google Gemini sidebar running exclusively in the Main Process. API keys use OS-level async <code>safeStorage</code> encryption, and every request requires explicit confirmation before sending page or selected text.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
+
+## Architecture
+
+Clean separation between the Electron Main Process, minimal `contextBridge` preload, pure domain/service modules, and React renderer UI:
+
+```text
+Zentra/
+├── forge.config.mts               # Electron Forge packaging, makers & fuses
+├── resources/
+│   ├── filters/
+│   │   └── default-filters.txt    # Offline baseline ad/tracker filter list (CC0-1.0)
+│   └── icons/                     # Multi-size Windows .ico & Linux .png app icons
+├── tests/                         # Unit & SQLite persistence tests (node --test)
+│   ├── adblock.test.ts
+│   ├── ai.test.ts
+│   ├── database.test.ts
+│   ├── downloads.test.ts
+│   ├── extensions.test.ts
+│   ├── settings.test.ts
+│   ├── shortcuts.test.ts
+│   ├── urlUtils.test.ts
+│   └── validators.test.ts
+└── src/
+    ├── main.ts                    # Composition root & automated smoke test runner
+    ├── preload.ts                 # Minimal contextBridge API (window.zentraAPI)
+    ├── main/
+    │   ├── browser/               # BrowserManager, SessionManager, TabManager
+    │   ├── database/              # node:sqlite wrapper & schema v1–v3 migrations
+    │   ├── ipc/                   # Sender-verified IPC handlers & runtime validators
+    │   └── services/              # AdBlock, AI, Bookmarks, Downloads, Extensions, History, Settings, Shortcuts
+    ├── renderer/
+    │   ├── App.tsx                # Root browser shell & panel orchestration
+    │   ├── components/            # TabBar, AddressBar, LeftRail, HomePage, OrbitalLab, DeepArchive, SideDrawer, etc.
+    │   └── styles/                # Design tokens & Dark Orbital / Light themes
+    └── shared/                    # Shared IPC channel constants, types & URL utils
+```
+
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
 ## Keyboard Shortcuts
 
 | Shortcut                       | Action                             |
-| ------------------------------ | ---------------------------------- |
+| :----------------------------- | :--------------------------------- |
 | `Ctrl+T`                       | New tab                            |
 | `Ctrl+W`                       | Close active tab                   |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`  | Switch tabs                        |
@@ -39,44 +122,38 @@ Zentra is a private, local-first desktop web browser built with **Electron**, **
 | `Alt+Left` / `Alt+Right`       | Go back / forward                  |
 | `Ctrl+Shift+N`                 | Open Private Window (`Tor Travel`) |
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
-## Local Data Locations
+## Security & Privacy
+
+- **Hardened renderer sandbox:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`, and strict CSP (`script-src 'self'`).
+- **Untrusted web isolation:** No `preload` script is attached to arbitrary `WebContentsView` pages. Only `http:` and `https:` schemes are permitted for general navigation (blocks `javascript:`, `file:`, `data:`, `vbscript:`, etc.).
+- **Authenticated IPC:** Minimal `contextBridge` API (`window.zentraAPI`) with strict sender verification and runtime validation.
+- **Electron Fuses:** `RunAsNode: false`, `EnableCookieEncryption: true`, and `OnlyLoadAppFromAsar: true` via `@electron-forge/plugin-fuses`.
+- **Safe downloads & secrets:** Downloaded files are never executed or opened automatically. AI API keys are never embedded in code, passed in URL query strings, or exposed to the renderer.
+
+> [!NOTE]
+> **Honest Scope:** Privacy Shield performs request-level domain filtering and does not provide full parity with extensions like uBlock Origin (e.g., cosmetic element hiding). Private Browsing (`Tor Travel`) keeps session data out of Zentra's normal profile, but it does **not** route traffic over the Tor network or hide activity from websites, your ISP, local networks, or DNS providers.
+
+### Local Data Locations
 
 All persistent normal-profile data is stored under Electron's `app.getPath('userData')`:
 
 - **Windows:** `%APPDATA%\Zentra\`
 - **Linux:** `~/.config/Zentra/`
 
-Contents:
+Stored files include `zentra.db` (SQLite schema v3: `bookmarks`, `history`, `app_state`, `adblock_allowlist`, `downloads`), optional cached filter lists (`filters/pgl-yoyo.txt`), and OS-encrypted AI API keys (when `safeStorage` is available).
 
-- `zentra.db` — SQLite database (schema v3: `bookmarks`, `history`, `app_state`, `adblock_allowlist`, `downloads`)
-- `filters/pgl-yoyo.txt` — Optional cached filter list (created only when user updates it)
-- Encrypted AI API keys (stored in `app_state` as OS-encrypted ciphertext only)
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
----
-
-## Security Baseline
-
-- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`
-- No `preload` script attached to arbitrary `WebContentsView` web pages
-- Minimal `contextBridge` API (`window.zentraAPI`) with strict sender authorization (`WindowRegistry.assertSender`) and runtime IPC validation
-- Only `http:` and `https:` allowed for general navigation (blocks `javascript:`, `file:`, `data:`, `vbscript:`, etc.)
-- Strict production Content Security Policy (`script-src 'self'`)
-- Electron Fuses enabled via `@electron-forge/plugin-fuses` (`RunAsNode: false`, `EnableCookieEncryption: true`, `OnlyLoadAppFromAsar: true`)
-- Downloaded files are never executed or opened automatically
-- API keys are never embedded in source code, sent in URL query strings, or exposed to renderer code
-
----
-
-## Development & Build Commands
+## Build from Source
 
 ### Prerequisites
 
-- Node.js 22+ / 24+ / 26+ (project verified on Node `v26.13.1`, npm `11.20.0`)
+- **Node.js:** 22+ / 24+ / 26+ (verified on Node `v26.13.1`, npm `11.20.0`)
 - No C++ native addon compiler required (uses Electron's built-in `node:sqlite`)
 
-### Common Commands
+### Commands
 
 ```powershell
 # Install dependencies (using lockfile)
@@ -85,14 +162,10 @@ npm install
 # Run in development mode
 npm start
 
-# Run unit & SQLite persistence tests
-npm test
-
-# Type-check with TypeScript (strict)
+# Lint, format check, typecheck, and run unit tests
+npm run lint
 npm run typecheck
-
-# Lint source and tests
-npx oxlint src tests
+npm test
 
 # Package app binary without installer
 npm run package
@@ -101,53 +174,59 @@ npm run package
 npm run make
 ```
 
-### Packaging Outputs
-
-- **Windows (run on Windows):** `out/make/squirrel.windows/x64/` (Setup `.exe`) and `out/make/zip/win32/x64/` (portable `.zip`)
-- **Linux (run on a Linux machine):** `out/make/deb/x64/` (`.deb`, requires `dpkg` / `fakeroot`), `out/make/rpm/x64/` (`.rpm`, requires `rpmbuild`), and `out/make/zip/linux/x64/` (`.zip`)
-
 ### Automated Smoke Test
 
-Run against a packaged binary using an isolated temporary user data folder (does not touch your real profile):
+Run against a packaged binary using an isolated temporary profile (never touches your real user data):
 
 ```powershell
 $env:ZENTRA_SMOKE_TEST="1"
 .\out\Zentra-win32-x64\Zentra.exe
 ```
 
----
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
+
+## Installation
+
+### Windows
+
+Download the `v1.0` installer or portable archive from [GitHub Releases](https://github.com/StephanHunt/Zentra/releases/tag/v1.0), or build locally with `npm run make`:
+
+- **Installer:** `out/make/squirrel.windows/x64/Zentra-1.0.0 Setup.exe`
+- **Portable archive:** `out/make/zip/win32/x64/Zentra-win32-x64-1.0.0.zip`
+
+### Linux
+
+Run `npm run make` on a Linux host to generate:
+
+- **Debian/Ubuntu:** `out/make/deb/x64/` (requires `dpkg` / `fakeroot`)
+- **Fedora/RHEL:** `out/make/rpm/x64/` (requires `rpmbuild`)
+- **Portable archive:** `out/make/zip/linux/x64/`
+
+### Platform QA Status
+
+- [x] **Windows 10 x64** — Unit tests, typecheck, lint, `npm run package`, `npm run make`, and packaged smoke test verified.
+- [ ] **Linux** — `MakerDeb`, `MakerRpm`, and `MakerZIP` configured with `resources/icons/zentra.png`; build and runtime testing still need to be executed on a Linux host.
+
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
 ## Dependency Licenses
 
-### Runtime Dependencies
+| Package                         | Version              | License    | Role                       |
+| :------------------------------ | :------------------- | :--------- | :------------------------- |
+| `react` / `react-dom`           | `19.3.1`             | MIT        | Runtime UI                 |
+| `lucide-react`                  | `1.96.0`             | ISC        | Icons                      |
+| `electron-squirrel-startup`     | `1.0.1`              | Apache-2.0 | Windows Squirrel lifecycle |
+| `electron`                      | `45.8.2`             | MIT        | Desktop & Chromium runtime |
+| `@electron-forge/*`             | `8.1.2`              | MIT        | Packaging & makers         |
+| `@electron/fuses`               | `2.1.3`              | MIT        | Binary security fuses      |
+| `vite` / `@vitejs/plugin-react` | `8.4.6` / `6.4.0`    | MIT        | Bundler                    |
+| `typescript`                    | `6.0.3`              | Apache-2.0 | Type checking              |
+| `oxlint` / `oxfmt`              | `1.100.0` / `0.71.0` | MIT        | Linting & formatting       |
 
-| Package                     | Version  | License    |
-| --------------------------- | -------- | ---------- |
-| `react`                     | `19.3.1` | MIT        |
-| `react-dom`                 | `19.3.1` | MIT        |
-| `lucide-react`              | `1.96.0` | ISC        |
-| `electron-squirrel-startup` | `1.0.1`  | Apache-2.0 |
+- **Filter lists:** `resources/filters/default-filters.txt` (offline baseline, CC0-1.0) and optional remote update from Peter Lowe's Ad and Tracking Server List (`https://pgl.yoyo.org/adservers/`, free to use with attribution).
 
-### Key Development / Runtime Packaging Dependencies
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
-| Package                | Version              | License    |
-| ---------------------- | -------------------- | ---------- |
-| `electron`             | `45.8.2`             | MIT        |
-| `@electron-forge/*`    | `8.1.2`              | MIT        |
-| `@electron/fuses`      | `2.1.3`              | MIT        |
-| `vite`                 | `8.4.6`              | MIT        |
-| `@vitejs/plugin-react` | `6.4.0`              | MIT        |
-| `typescript`           | `6.0.3`              | Apache-2.0 |
-| `oxlint` / `oxfmt`     | `1.100.0` / `0.71.0` | MIT        |
+## License
 
-### Filter Lists
-
-- `resources/filters/default-filters.txt` — Offline baseline (CC0-1.0)
-- Optional remote update: Peter Lowe's Ad and Tracking Server List (`https://pgl.yoyo.org/adservers/`, free to use with attribution)
-
----
-
-## Platform QA Status
-
-- [x] **Windows 10 x64** — Unit tests, typecheck, lint, `npm run package`, `npm run make`, and packaged smoke test verified.
-- [ ] **Linux** — `MakerDeb`, `MakerRpm`, and `MakerZIP` configured with `resources/icons/zentra.png`; build and runtime testing still need to be run on a Linux host (WSL is not installed on the current Windows development machine).
+Licensed under the **MIT License** — Copyright © 2026 [StephanHunt](https://github.com/StephanHunt). See [LICENSE](LICENSE) for full text.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 16" width="1200" height="16" fill="none">
+  <defs>
+    <linearGradient id="lineGrad" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2A2D34" stop-opacity="0" />
+      <stop offset="20%" stop-color="#2A2D34" stop-opacity="0.9" />
+      <stop offset="46%" stop-color="#1A8CFF" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#1A8CFF" stop-opacity="1" />
+      <stop offset="54%" stop-color="#1A8CFF" stop-opacity="0.85" />
+      <stop offset="80%" stop-color="#2A2D34" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#2A2D34" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="600" cy="8" r="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A8CFF" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#1A8CFF" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="1200" height="16" fill="url(#centerGlow)" />
+  <rect x="0" y="7.5" width="1200" height="1" fill="url(#lineGrad)" />
+  <polygon points="600,4 604,8 600,12 596,8" fill="#1A8CFF" />
+</svg>
