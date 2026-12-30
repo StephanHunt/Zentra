@@ -23,6 +23,8 @@ import type {
   HistoryEntry,
   NavigateResult,
   ServiceResult,
+  ShortcutStatus,
+  ShortcutTarget,
   TabsSnapshot,
   ViewportBounds,
   WindowContextInfo,
@@ -238,6 +240,20 @@ const zentraAPI: ZentraAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_BACKUP_DB) as Promise<
         ServiceResult<{ path: string } | null>
       >,
+    getShortcutStatus: () =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.SETTINGS_SHORTCUT_STATUS,
+      ) as Promise<ShortcutStatus>,
+    createShortcut: (target: ShortcutTarget) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.SETTINGS_SHORTCUT_CREATE,
+        target,
+      ) as Promise<ServiceResult<ShortcutStatus>>,
+    removeShortcut: (target: ShortcutTarget) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.SETTINGS_SHORTCUT_REMOVE,
+        target,
+      ) as Promise<ServiceResult<ShortcutStatus>>,
     onChange: (callback: (settings: AppSettings) => void) => {
       const listener = (_event: IpcRendererEvent, value: unknown) => {
         if (isAppSettings(value)) {

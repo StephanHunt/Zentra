@@ -19,6 +19,7 @@ import type {
   HistoryEntry,
   NavigateResult,
   ServiceResult,
+  ShortcutStatus,
   TabsSnapshot,
   WindowContextInfo,
 } from '../../shared/types';
@@ -31,6 +32,7 @@ import type { DownloadService } from '../services/DownloadService';
 import type { ExtensionService } from '../services/ExtensionService';
 import type { HistoryService } from '../services/HistoryService';
 import type { SettingsService } from '../services/SettingsService';
+import type { ShortcutService } from '../services/ShortcutService';
 import {
   assertAIAskRequest,
   assertAIConfigUpdate,
@@ -46,6 +48,7 @@ import {
   assertOptionalString,
   assertPositiveInteger,
   assertSettingsUpdate,
+  assertShortcutTarget,
   assertValidBounds,
   assertZoomAction,
 } from './validators';
@@ -66,6 +69,7 @@ export interface MainServices {
   downloads: DownloadService;
   ai: AIService;
   extensions: ExtensionService;
+  shortcuts: ShortcutService;
 }
 
 export class WindowRegistry {
@@ -562,6 +566,29 @@ export function registerGlobalIpcHandlers(
     }
   };
 
+  const handleSettingsShortcutStatus = (
+    event: IpcMainInvokeEvent,
+  ): ShortcutStatus => {
+    registry.assertSender(event);
+    return services.shortcuts.getStatus();
+  };
+
+  const handleSettingsShortcutCreate = (
+    event: IpcMainInvokeEvent,
+    target: unknown,
+  ): ServiceResult<ShortcutStatus> => {
+    registry.assertSender(event);
+    return services.shortcuts.create(assertShortcutTarget(target));
+  };
+
+  const handleSettingsShortcutRemove = (
+    event: IpcMainInvokeEvent,
+    target: unknown,
+  ): ServiceResult<ShortcutStatus> => {
+    registry.assertSender(event);
+    return services.shortcuts.remove(assertShortcutTarget(target));
+  };
+
   const handleDownloadsList = (event: IpcMainInvokeEvent): DownloadRecord[] => {
     const entry = registry.assertSender(event);
     return services.downloads.list({
@@ -778,6 +805,9 @@ export function registerGlobalIpcHandlers(
       handleSettingsChooseDownloadDir,
     ],
     [IPC_CHANNELS.SETTINGS_BACKUP_DB, handleSettingsBackupDatabase],
+    [IPC_CHANNELS.SETTINGS_SHORTCUT_STATUS, handleSettingsShortcutStatus],
+    [IPC_CHANNELS.SETTINGS_SHORTCUT_CREATE, handleSettingsShortcutCreate],
+    [IPC_CHANNELS.SETTINGS_SHORTCUT_REMOVE, handleSettingsShortcutRemove],
     [IPC_CHANNELS.DOWNLOADS_LIST, handleDownloadsList],
     [IPC_CHANNELS.DOWNLOADS_PAUSE, handleDownloadsPause],
     [IPC_CHANNELS.DOWNLOADS_RESUME, handleDownloadsResume],

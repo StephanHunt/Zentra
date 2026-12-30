@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage, session } from 'electron';
+import { app, BrowserWindow, safeStorage, session, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -21,6 +21,7 @@ import { DownloadService } from './main/services/DownloadService';
 import { ExtensionService } from './main/services/ExtensionService';
 import { HistoryService } from './main/services/HistoryService';
 import { SettingsService } from './main/services/SettingsService';
+import { ShortcutService } from './main/services/ShortcutService';
 import { getSearchBaseUrl } from './shared/urlUtils';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -36,6 +37,7 @@ let settingsService: SettingsService | null = null;
 let downloadService: DownloadService | null = null;
 let aiService: AIService | null = null;
 let extensionService: ExtensionService | null = null;
+let shortcutService: ShortcutService | null = null;
 let sessionManager: SessionManager | null = null;
 let bookmarkService: BookmarkService | null = null;
 let historyService: HistoryService | null = null;
@@ -251,6 +253,7 @@ async function runSmokeTest(
     !downloadService ||
     !aiService ||
     !extensionService ||
+    !shortcutService ||
     !tempDirPath
   ) {
     throw new Error('Smoke test services missing.');
@@ -346,6 +349,12 @@ async function runSmokeTest(
     const backupSchemaVersion = backupDb.getSchemaVersion();
     backupDb.close();
 
+    // 5b. Native shortcut create & remove inside isolated temp directory
+    const scCreate = shortcutService.create('desktop');
+    const scExistsAfterCreate = shortcutService.getStatus().desktopExists;
+    const scRemove = shortcutService.remove('desktop');
+    const scExistsAfterRemove = shortcutService.getStatus().desktopExists;
+
     // 6. AI async safeStorage verification
     const aiUnconfiguredAsk = await aiService.ask('smoke-win', {
       prompt: 'Hello',
@@ -396,6 +405,10 @@ async function runSmokeTest(
         iconFound: Boolean(iconPath),
         schemaVersion: databaseManager.getSchemaVersion(),
         backupSchemaVersion,
+        shortcutCreatedOk: scCreate.ok,
+        shortcutExistsAfterCreate: scExistsAfterCreate,
+        shortcutRemovedOk: scRemove.ok,
+        shortcutExistsAfterRemove: scExistsAfterRemove,
         blockedJsScheme: !blockedResult.ok,
         orbitalNavOk: orbitalNav.ok,
         orbitalPage,
@@ -464,6 +477,24 @@ app.whenReady().then(async () => {
     secretStore: safeStorage,
   });
   extensionService = new ExtensionService(databaseManager.connection);
+  shortcutService = new ShortcutService({
+    platform: process.platform,
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    appPath: app.getAppPath(),
+    iconPath: resolveAppIconPath(),
+    desktopDir: isSmokeTest
+      ? path.join(tempDirPath as string, 'desktop')
+      : app.getPath('desktop'),
+    appDataDir: isSmokeTest
+      ? path.join(tempDirPath as string, 'appdata')
+      : app.getPath('appData'),
+    homeDir: isSmokeTest
+      ? path.join(tempDirPath as string, 'home')
+      : os.homedir(),
+    writeWinShortcut: (shortcutPath, operation, details) =>
+      shell.writeShortcutLink(shortcutPath, operation, details),
+  });
 
   adBlockService.subscribe((status) => {
     windowRegistry.broadcastAdBlockStatus(status);
@@ -509,6 +540,7 @@ app.whenReady().then(async () => {
       downloads: downloadService,
       ai: aiService,
       extensions: extensionService,
+      shortcuts: shortcutService,
     },
     (initialUrl) => {
       createBrowserWindow({ isPrivate: true, initialUrl });

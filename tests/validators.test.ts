@@ -16,6 +16,7 @@ import {
   assertOptionalString,
   assertPositiveInteger,
   assertSettingsUpdate,
+  assertShortcutTarget,
   assertValidBounds,
   assertZoomAction,
 } from '../src/main/ipc/validators.ts';
@@ -203,6 +204,10 @@ describe('UX & extension validators', () => {
       findNext: true,
     });
     assert.deepEqual(assertFindOptions(undefined), {});
+
+    assert.equal(assertShortcutTarget('desktop'), 'desktop');
+    assert.equal(assertShortcutTarget('start-menu'), 'start-menu');
+    assert.throws(() => assertShortcutTarget('taskbar'));
   });
 });
 

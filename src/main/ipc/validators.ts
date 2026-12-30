@@ -14,6 +14,7 @@ import type {
   QuickLinkConfig,
   QuickLinkSlotId,
   SearchEngineId,
+  ShortcutTarget,
   ThemeMode,
   UiDensity,
   ViewportBounds,
@@ -488,4 +489,11 @@ export function assertFindOptions(value: unknown): FindInPageOptions {
       ? { findNext: assertBoolean(record.findNext, 'findNext') }
       : {}),
   };
+}
+
+export function assertShortcutTarget(value: unknown): ShortcutTarget {
+  if (value !== 'desktop' && value !== 'start-menu') {
+    throw new Error('Invalid shortcut target: expected desktop or start-menu.');
+  }
+  return value;
 }

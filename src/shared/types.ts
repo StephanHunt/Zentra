@@ -30,7 +30,27 @@ export interface AppSettings {
   quickLinks: QuickLinkConfig[];
 }
 
-export type AppSettingsUpdate = Partial<AppSettings>;
+export interface AppSettingsUpdate {
+  theme?: ThemeMode;
+  accent?: AccentPresetId;
+  density?: UiDensity;
+  searchEngine?: SearchEngineId;
+  downloadDir?: string;
+  askBeforeDownload?: boolean;
+  quickLinks?: QuickLinkConfig[];
+}
+
+export type ShortcutTarget = 'desktop' | 'start-menu';
+
+export interface ShortcutStatus {
+  supported: boolean;
+  platform: string;
+  isPackaged: boolean;
+  desktopExists: boolean;
+  startMenuExists: boolean;
+  desktopPath: string;
+  startMenuPath: string;
+}
 
 export type DrawerSection =
   | 'bookmarks'
@@ -357,6 +377,13 @@ export interface ZentraAPI {
     update: (patch: AppSettingsUpdate) => Promise<ServiceResult<AppSettings>>;
     chooseDownloadDir: () => Promise<ServiceResult<AppSettings | null>>;
     backupDatabase: () => Promise<ServiceResult<{ path: string } | null>>;
+    getShortcutStatus: () => Promise<ShortcutStatus>;
+    createShortcut: (
+      target: ShortcutTarget,
+    ) => Promise<ServiceResult<ShortcutStatus>>;
+    removeShortcut: (
+      target: ShortcutTarget,
+    ) => Promise<ServiceResult<ShortcutStatus>>;
     onChange: (callback: (settings: AppSettings) => void) => () => void;
   };
   downloads: {

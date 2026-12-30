@@ -2283,6 +2283,45 @@ textarea:focus-visible {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* App Shortcuts in Settings */
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.shortcut-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shortcut-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.shortcut-state {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
 /* Downloads Panel */
 .download-dir-text {
   font-family: var(--font-mono);

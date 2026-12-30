@@ -1,5 +1,13 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Check, Database, FolderOpen, Moon, Sun } from 'lucide-react';
+import {
+  Check,
+  Database,
+  FolderOpen,
+  Monitor,
+  Moon,
+  Sun,
+  Trash2,
+} from 'lucide-react';
 import type {
   AccentPresetId,
   AppInfo,
@@ -7,6 +15,8 @@ import type {
   AppSettingsUpdate,
   QuickLinkConfig,
   SearchEngineId,
+  ShortcutStatus,
+  ShortcutTarget,
   UiDensity,
 } from '../../shared/types';
 import { SEARCH_ENGINES } from '../../shared/urlUtils';
@@ -49,12 +59,66 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const [draftLinks, setDraftLinks] = useState<QuickLinkConfig[]>([]);
   const [linksSaved, setLinksSaved] = useState(false);
+  const [shortcutStatus, setShortcutStatus] = useState<ShortcutStatus | null>(
+    null,
+  );
 
   useEffect(() => {
     if (settings) {
       setDraftLinks(settings.quickLinks.map((item) => ({ ...item })));
     }
   }, [settings]);
+
+  useEffect(() => {
+    let isMounted = true;
+    window.zentraAPI?.settings
+      .getShortcutStatus()
+      .then((status) => {
+        if (isMounted) {
+          setShortcutStatus(status);
+        }
+      })
+      .catch(() => {
+        // Ignore transient startup IPC errors
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleCreateShortcut = async (target: ShortcutTarget) => {
+    const result = await window.zentraAPI?.settings.createShortcut(target);
+    if (!result) {
+      return;
+    }
+    if (!result.ok) {
+      onNotice(result.error);
+      return;
+    }
+    setShortcutStatus(result.data);
+    onNotice(
+      target === 'desktop'
+        ? 'Created Desktop shortcut for Zentra.'
+        : 'Created Start Menu / App Menu shortcut for Zentra.',
+    );
+  };
+
+  const handleRemoveShortcut = async (target: ShortcutTarget) => {
+    const result = await window.zentraAPI?.settings.removeShortcut(target);
+    if (!result) {
+      return;
+    }
+    if (!result.ok) {
+      onNotice(result.error);
+      return;
+    }
+    setShortcutStatus(result.data);
+    onNotice(
+      target === 'desktop'
+        ? 'Removed Desktop shortcut.'
+        : 'Removed Start Menu / App Menu shortcut.',
+    );
+  };
 
   const handleSaveLinks = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -252,6 +316,95 @@ export function SettingsPanel({
           Orbital Lab opens Extensions, Deep Archive opens Favorites, and Tor
           Travel opens Private Mode.
         </p>
+      </div>
+
+      <div className="drawer-card">
+        <h3>App Shortcuts</h3>
+        <p>Create or remove Zentra launcher icons on your system.</p>
+        {!shortcutStatus ? (
+          <p style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+            Checking shortcut status...
+          </p>
+        ) : !shortcutStatus.supported ? (
+          <p style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+            Shortcuts are not supported on {shortcutStatus.platform}.
+          </p>
+        ) : (
+          <div className="shortcut-list">
+            <div className="shortcut-row">
+              <div className="shortcut-info">
+                <span className="shortcut-name">
+                  <Monitor size={12} />
+                  Desktop Icon
+                </span>
+                <span className="shortcut-state">
+                  {shortcutStatus.desktopExists ? 'Created' : 'Not created'}
+                </span>
+              </div>
+              <div className="panel-actions-row">
+                <button
+                  type="button"
+                  className={`panel-btn${shortcutStatus.desktopExists ? '' : ' primary'}`}
+                  onClick={() => void handleCreateShortcut('desktop')}
+                >
+                  {shortcutStatus.desktopExists ? 'Update' : 'Create'}
+                </button>
+                {shortcutStatus.desktopExists && (
+                  <button
+                    type="button"
+                    className="panel-item-btn danger"
+                    title="Remove Desktop shortcut"
+                    aria-label="Remove Desktop shortcut"
+                    onClick={() => void handleRemoveShortcut('desktop')}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="shortcut-row">
+              <div className="shortcut-info">
+                <span className="shortcut-name">
+                  <Monitor size={12} />
+                  {shortcutStatus.platform === 'win32'
+                    ? 'Start Menu'
+                    : 'Application Menu'}
+                </span>
+                <span className="shortcut-state">
+                  {shortcutStatus.startMenuExists ? 'Created' : 'Not created'}
+                </span>
+              </div>
+              <div className="panel-actions-row">
+                <button
+                  type="button"
+                  className={`panel-btn${shortcutStatus.startMenuExists ? '' : ' primary'}`}
+                  onClick={() => void handleCreateShortcut('start-menu')}
+                >
+                  {shortcutStatus.startMenuExists ? 'Update' : 'Create'}
+                </button>
+                {shortcutStatus.startMenuExists && (
+                  <button
+                    type="button"
+                    className="panel-item-btn danger"
+                    title="Remove Start Menu shortcut"
+                    aria-label="Remove Start Menu shortcut"
+                    onClick={() => void handleRemoveShortcut('start-menu')}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {!shortcutStatus.isPackaged && (
+              <p style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                Running in dev mode — create shortcuts from the installed Zentra
+                app for a standalone launcher icon.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="drawer-card">
