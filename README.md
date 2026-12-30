@@ -17,6 +17,7 @@
 
 <p>
   <a href="#core-capabilities">Capabilities</a> &nbsp;•&nbsp;
+  <a href="#release-binaries">Binaries</a> &nbsp;•&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;•&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;•&nbsp;
   <a href="#security--privacy">Security &amp; Privacy</a> &nbsp;•&nbsp;
@@ -67,6 +68,18 @@
     </td>
   </tr>
 </table>
+
+<p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
+
+## Release Binaries
+
+Download the latest release from [GitHub Releases (`v1.0`)](https://github.com/StephanHunt/Zentra/releases/tag/v1.0):
+
+| File                                                                                                                    | Size      | SHA-256                                                            | Role                               |
+| :---------------------------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------- | :--------------------------------- |
+| [`Zentra-1.0.0-Setup.exe`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-1.0.0-Setup.exe)         | 148.55 MB | `d5d1d079258218095ca062af10f4fda6d6ef1cd151f606b0f7af8fc117ae4dc7` | Windows x64 installer (Squirrel)   |
+| [`Zentra-win32-x64-1.0.0.zip`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/Zentra-win32-x64-1.0.0.zip) | 151.46 MB | `7b573f9945b2ead7ff5616a381bf4c074d7d080342c7603c411aafb9050bc676` | Portable Windows x64 archive       |
+| [`SHA256SUMS.txt`](https://github.com/StephanHunt/Zentra/releases/download/v1.0/SHA256SUMS.txt)                         | 182 B     | `b0e18f295629181a81bdbc76f8690eb1ff5a9905ec8f94b6e60ad66c64e496ed` | Official SHA-256 checksum manifest |
 
 <p align="center"><img src=".github/assets/divider.svg" alt="" width="100%" /></p>
 
@@ -191,8 +204,15 @@ $env:ZENTRA_SMOKE_TEST="1"
 
 Download the `v1.0` installer or portable archive from [GitHub Releases](https://github.com/StephanHunt/Zentra/releases/tag/v1.0), or build locally with `npm run make`:
 
-- **Installer:** `out/make/squirrel.windows/x64/Zentra-1.0.0 Setup.exe`
-- **Portable archive:** `out/make/zip/win32/x64/Zentra-win32-x64-1.0.0.zip`
+- **Installer:** `Zentra-1.0.0-Setup.exe` (local build: `out/make/squirrel.windows/x64/Zentra-1.0.0 Setup.exe`)
+- **Portable archive:** `Zentra-win32-x64-1.0.0.zip` (local build: `out/make/zip/win32/x64/Zentra-win32-x64-1.0.0.zip`)
+
+Verify your download:
+
+```powershell
+Get-FileHash .\Zentra-1.0.0-Setup.exe -Algorithm SHA256
+Get-FileHash .\Zentra-win32-x64-1.0.0.zip -Algorithm SHA256
+```
 
 ### Linux
 
